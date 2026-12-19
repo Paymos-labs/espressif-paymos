@@ -1,0 +1,35 @@
+version: "1.0.0"
+description: "Official zero-dependency C++17 Paymos crypto payments library for ESP-IDF: canonical HMAC-SHA256 request signing, constant-time dual-v1 webhook verification, and catalog validation."
+url: "https://paymos.io"
+documentation: "https://paymos.io/docs/server-sdks"
+repository: "https://github.com/Paymos-labs/espressif-paymos.git"
+issues: "https://github.com/Paymos-labs/espressif-paymos/issues"
+license: "MIT"
+tags:
+  - paymos
+  - crypto
+  - payments
+  - hmac
+  - sha256
+  - webhook
+  - pos
+  - iot
+dependencies:
+  idf: ">=5.0"
+files:
+  exclude:
+    - ".git"
+    - ".git/**/*"
+    - ".github"
+    - ".github/**/*"
+    - ".gitignore"
+    - "tests"
+    - "tests/**/*"
+    - "build"
+    - "build/**/*"
+    - "dist"
+    - "dist/**/*"
+    - "managed_components"
+    - "managed_components/**/*"
+    - "dependencies.lock"
+    - "*.tgz"

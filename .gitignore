@@ -1,0 +1,12 @@
+build/
+dist/
+managed_components/
+dependencies.lock
+sdkconfig
+sdkconfig.old
+*.tgz
+*.o
+*.obj
+*.exe
+/test_paymos*
+/example_*

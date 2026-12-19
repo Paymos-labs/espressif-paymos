@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  cpp17-strict-and-sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Compile and run strict C++17 & C++23 tests (GCC, zero warnings)
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic -Wconversion -Wshadow \
+            -Iinclude src/Paymos.cpp tests/test_main.cpp -o test_paymos_cpp17
+          ./test_paymos_cpp17
+
+          g++ -std=c++23 -O2 -Wall -Wextra -Werror -pedantic -Wconversion -Wshadow \
+            -Iinclude src/Paymos.cpp tests/test_main.cpp -o test_paymos_cpp23
+          ./test_paymos_cpp23
+
+      - name: Compile and run with -fno-exceptions -fno-rtti (GCC & Clang)
+        run: |
+          g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -Wall -Wextra -Werror -pedantic -Wconversion -Wshadow \
+            -Iinclude src/Paymos.cpp tests/test_main.cpp -o test_paymos_gcc_embedded
+          ./test_paymos_gcc_embedded
+
+          clang++ -std=c++17 -O2 -fno-exceptions -fno-rtti -Wall -Wextra -Werror -pedantic -Wconversion -Wshadow \
+            -Iinclude src/Paymos.cpp tests/test_main.cpp -o test_paymos_clang_embedded
+          ./test_paymos_clang_embedded
+
+      - name: Compile and run under AddressSanitizer + UndefinedBehaviorSanitizer
+        run: |
+          g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -pedantic \
+            -fsanitize=address,undefined -fno-omit-frame-pointer \
+            -Iinclude src/Paymos.cpp tests/test_main.cpp -o test_paymos_asan
+          ./test_paymos_asan
+
+      - name: Compile and execute ESP-IDF example with mock esp_log.h
+        run: |
+          mkdir -p /tmp/espidf-mock
+          cat <<'EOF' > /tmp/espidf-mock/esp_log.h
+          #pragma once
+          #include <cstdio>
+          #define ESP_LOGI(tag, fmt, ...) std::printf("[I][%s] " fmt "\n", tag, __VA_ARGS__)
+          #define ESP_LOGE(tag, fmt, ...) std::fprintf(stderr, "[E][%s] " fmt "\n", tag, __VA_ARGS__)
+          EOF
+          cat <<'EOF' > /tmp/espidf-mock/runner.cpp
+          extern "C" void app_main(void);
+          int main() { app_main(); return 0; }
+          EOF
+          g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -Wall -Wextra -Werror -pedantic -Wconversion -Wshadow \
+            -I/tmp/espidf-mock -Iinclude \
+            examples/sign_and_verify/main/main.cpp src/Paymos.cpp /tmp/espidf-mock/runner.cpp \
+            -o example_sign_and_verify
+          ./example_sign_and_verify
+
+  espressif-compote-pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ESP-IDF Component Manager (compote)
+        run: pip install --no-cache-dir "idf-component-manager==3.1.3"
+
+      - name: Validate manifest and pack ESP-IDF component archive
+        run: |
+          compote component pack --name paymos
+          tar -tzf dist/paymos_*.tgz
